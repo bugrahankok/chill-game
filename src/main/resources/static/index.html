@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiplayer Blackjack - Join or Create Room</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🃏 Multiplayer Blackjack</h1>
+        
+        <div class="form-section">
+            <h2>Create Room</h2>
+            <form id="createForm">
+                <input type="text" id="createNickname" placeholder="Enter your nickname" required>
+                <button type="submit">Create Room</button>
+            </form>
+        </div>
+
+        <div class="form-section">
+            <h2>Join Room</h2>
+            <form id="joinForm">
+                <input type="text" id="joinRoomId" placeholder="Enter room ID" required>
+                <input type="text" id="joinNickname" placeholder="Enter your nickname" required>
+                <button type="submit">Join Room</button>
+            </form>
+        </div>
+
+        <div id="message" class="message"></div>
+    </div>
+
+    <script>
+        document.getElementById('createForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nickname = document.getElementById('createNickname').value.trim();
+            if (!nickname) {
+                showMessage('Please enter a nickname', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/room/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ playerName: nickname })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    window.location.href = `game.html?roomId=${data.roomId}&playerId=${data.playerId}&playerName=${encodeURIComponent(nickname)}`;
+                } else {
+                    showMessage('Failed to create room', 'error');
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+            }
+        });
+
+        document.getElementById('joinForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const roomId = document.getElementById('joinRoomId').value.trim().toUpperCase();
+            const nickname = document.getElementById('joinNickname').value.trim();
+            
+            if (!roomId || !nickname) {
+                showMessage('Please enter both room ID and nickname', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/room/join', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ roomId: roomId, playerName: nickname })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    window.location.href = `game.html?roomId=${data.roomId}&playerId=${data.playerId}&playerName=${encodeURIComponent(nickname)}`;
+                } else {
+                    showMessage('Failed to join room. Check room ID and try again.', 'error');
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+            }
+        });
+
+        function showMessage(text, type) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = 'message ' + type;
+            setTimeout(() => {
+                messageEl.textContent = '';
+                messageEl.className = 'message';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
+
