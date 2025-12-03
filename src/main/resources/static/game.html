@@ -18,48 +18,51 @@
         </header>
 
         <div class="game-area">
-            <!-- Dealer Section -->
-            <div class="dealer-section">
-                <h2>Dealer</h2>
-                <div class="dealer-action" id="dealerAction"></div>
-                <div class="cards-container" id="dealerCards"></div>
-                <div class="total">Total: <span id="dealerTotal">0</span></div>
-            </div>
+            <div class="game-main-layout">
+                <!-- Round Casino Table -->
+                <div class="casino-table-round">
+                    <!-- Dealer Position (Top) -->
+                    <div class="table-position dealer-position">
+                        <h2>Dealer</h2>
+                        <div class="dealer-action" id="dealerAction"></div>
+                        <div class="cards-container" id="dealerCards"></div>
+                        <div class="total">Total: <span id="dealerTotal">0</span></div>
+                    </div>
 
-            <!-- Players Section -->
-            <div class="players-section">
-                <h2>Players</h2>
-                <div id="playersList" class="players-grid"></div>
-            </div>
-
-
-            <!-- Action Panel -->
-            <div class="actions-section">
-                <div class="game-status" id="gameStatus"></div>
-                <div class="action-buttons" id="actionButtons">
-                    <button id="startBtn" class="btn btn-primary" style="display: none;">START GAME</button>
-                    <button id="hitBtn" class="btn btn-success" style="display: none;">HIT</button>
-                    <button id="standBtn" class="btn btn-warning" style="display: none;">STAND</button>
-                    <button id="newRoundBtn" class="btn btn-info" style="display: none;">NEW ROUND</button>
+                    <!-- Players Around Table -->
+                    <div class="players-around-table" id="playersList"></div>
                 </div>
-            </div>
 
+                <!-- Side Panel (Buttons + Scoreboard) -->
+                <div class="side-panel">
+                    <!-- Action Panel -->
+                    <div class="actions-section">
+                        <div class="game-status" id="gameStatus"></div>
+                        <div class="action-buttons" id="actionButtons">
+                            <button id="startBtn" class="btn btn-primary" style="display: none;">START GAME</button>
+                            <button id="hitBtn" class="btn btn-success" style="display: none;">HIT</button>
+                            <button id="standBtn" class="btn btn-warning" style="display: none;">STAND</button>
+                            <button id="newRoundBtn" class="btn btn-info" style="display: none;">NEW ROUND</button>
+                        </div>
+                    </div>
 
-            <!-- Scoreboard Section -->
-            <div class="scoreboard-section" id="scoreboardSection" style="display: none;">
-                <h2>Scoreboard</h2>
-                <table class="scoreboard-table">
-                    <thead>
-                        <tr>
-                            <th>Player</th>
-                            <th>Wins</th>
-                            <th>Losses</th>
-                            <th>Pushes</th>
-                        </tr>
-                    </thead>
-                    <tbody id="scoreboardBody">
-                    </tbody>
-                </table>
+                    <!-- Scoreboard Section -->
+                    <div class="scoreboard-section" id="scoreboardSection" style="display: none;">
+                        <h2>Scoreboard</h2>
+                        <table class="scoreboard-table">
+                            <thead>
+                                <tr>
+                                    <th>Player</th>
+                                    <th>Wins</th>
+                                    <th>Losses</th>
+                                    <th>Pushes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scoreboardBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
             <!-- Game Results Modal -->

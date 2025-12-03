@@ -253,17 +253,20 @@ public class GameService {
             throw new IllegalStateException("Dealer is not playing");
         }
 
-        // Draw one card
+        // Draw one card (card appears first)
         Card drawnCard = gameState.getDeck().draw();
         gameState.addDealerCard(drawnCard);
+        
+        // Note: Total and results will be shown sequentially on frontend
+        // (1s after card, then 1s after total)
 
         // Check if dealer should continue (dealer must hit on 16 or less)
         int dealerTotal = gameState.getDealerTotal();
         if (dealerTotal > 21) {
-            // Dealer busted, determine winners
+            // Dealer busted, determine winners (results shown after delays on frontend)
             finishDealerTurn(gameState);
         } else if (dealerTotal >= 17) {
-            // Dealer must stand on 17 or more, determine winners
+            // Dealer must stand on 17 or more, determine winners (results shown after delays on frontend)
             finishDealerTurn(gameState);
         }
         // If dealerTotal < 17, dealer will continue (handled in DealerService)

@@ -100,11 +100,25 @@ function updateGameState(gameState) {
 // Store previous card counts to detect new cards
 let previousDealerCardCount = 0;
 let previousPlayerCardCounts = {};
+let previousDealerHidden = true;
+let resultsModalScheduled = false;
 
 function updateDealer(gameState) {
-    const dealerCardsEl = document.getElementById('dealerCards');
-    const dealerTotalEl = document.getElementById('dealerTotal');
-    const dealerActionEl = document.getElementById('dealerAction');
+    // Find dealer position element (on round table)
+    let dealerPositionEl = document.querySelector('.dealer-position');
+    if (!dealerPositionEl) {
+        // Fallback to old dealer-section if round table not found
+        dealerPositionEl = document.querySelector('.dealer-section');
+    }
+    
+    const dealerCardsEl = dealerPositionEl ? dealerPositionEl.querySelector('#dealerCards') || dealerPositionEl.querySelector('.cards-container') : document.getElementById('dealerCards');
+    const dealerTotalEl = dealerPositionEl ? dealerPositionEl.querySelector('#dealerTotal') || dealerPositionEl.querySelector('.total') : document.getElementById('dealerTotal');
+    const dealerActionEl = dealerPositionEl ? dealerPositionEl.querySelector('#dealerAction') || dealerPositionEl.querySelector('.dealer-action') : document.getElementById('dealerAction');
+    
+    if (!dealerCardsEl || !dealerTotalEl || !dealerActionEl) {
+        console.warn('Dealer elements not found');
+        return;
+    }
     
     // Always show dealer cards if they exist
     const dealerCards = gameState.dealerCards || [];
@@ -183,15 +197,68 @@ function updateDealer(gameState) {
         previousDealerCardCount = currentCardCount;
     }
     
-    // Show dealer action and total
+    // Show dealer action and total with sequential updates
     let totalText = gameState.dealerTotal || 0;
     let actionText = '';
+    
+    // Check if dealer just revealed cards (was hidden, now visible)
+    const justRevealed = previousDealerHidden && !gameState.dealerHidden;
+    const gameJustFinished = gameState.status === 'FINISHED' && !gameState.dealerHidden;
+    
+    // Update previous state
+    previousDealerHidden = gameState.dealerHidden;
     
     // If dealer's first card is hidden, don't show total
     if (gameState.dealerHidden) {
         dealerTotalEl.textContent = 'Total: ?';
         dealerActionEl.textContent = '';
         dealerActionEl.className = 'dealer-action';
+        resultsModalScheduled = false; // Reset when hidden
+    } else if (justRevealed) {
+        // Just revealed: Sequential display
+        // Step 1: Show cards (already shown above) - cards are visible
+        dealerTotalEl.textContent = 'Total: ?';
+        dealerActionEl.textContent = '';
+        dealerActionEl.className = 'dealer-action';
+        
+        // Step 2: After 1 second, show total
+        setTimeout(() => {
+            if (gameState.dealerBlackjack) {
+                totalText = '21';
+                actionText = 'Blackjack!';
+                dealerActionEl.textContent = actionText;
+                dealerActionEl.className = 'dealer-action blackjack-action';
+            } else {
+                totalText = gameState.dealerTotal || 0;
+            }
+            dealerTotalEl.textContent = 'Total: ' + totalText;
+            
+            // Step 3: After another 1 second, show results if game is finished
+            if (gameState.status === 'FINISHED') {
+                setTimeout(() => {
+                    if (!resultsModalScheduled) {
+                        resultsModalScheduled = true;
+                        showResultsModal(gameState);
+                    }
+                }, 1000);
+            }
+        }, 1000);
+    } else if (gameJustFinished && !resultsModalScheduled) {
+        // Game just finished but cards were already visible
+        // Show total immediately, then results after 1 second
+        if (gameState.dealerBlackjack) {
+            totalText = '21';
+            actionText = 'Blackjack!';
+            dealerActionEl.textContent = actionText;
+            dealerActionEl.className = 'dealer-action blackjack-action';
+        }
+        dealerTotalEl.textContent = 'Total: ' + totalText;
+        
+        // Show results after 1 second
+        resultsModalScheduled = true;
+        setTimeout(() => {
+            showResultsModal(gameState);
+        }, 1000);
     } else if (gameState.dealerBlackjack) {
         totalText = '21';
         actionText = 'Blackjack!';
@@ -223,81 +290,74 @@ function updateDealer(gameState) {
 
 function updatePlayers(gameState) {
     const playersListEl = document.getElementById('playersList');
+    playersListEl.innerHTML = '';
     
-    gameState.players.forEach(player => {
+    gameState.players.forEach((player, index) => {
         // Check if this player has new cards
         const previousCount = previousPlayerCardCounts[player.id] || 0;
         const currentCount = player.cards ? player.cards.length : 0;
-        const hasNewCards = currentCount > previousCount;
         
-        // Find existing player card element or create new one
-        let playerCard = document.querySelector(`[data-player-id="${player.id}"]`);
+        const playerCard = document.createElement('div');
+        playerCard.className = 'player-position';
+        playerCard.setAttribute('data-player-id', player.id);
         
-        if (!playerCard || hasNewCards) {
-            // Create or recreate player card
-            if (playerCard) {
-                playerCard.remove();
-            }
-            
-            playerCard = document.createElement('div');
-            playerCard.className = 'player-card';
-            playerCard.setAttribute('data-player-id', player.id);
-            
-            // Highlight current player's turn
-            if (player.id === gameState.currentPlayerId && gameState.status === 'RUNNING') {
-                playerCard.classList.add('current-turn');
-            }
-            
-            // Add result classes for finished games
-            if (gameState.status === 'FINISHED') {
-                if (player.status === 'Won' || player.status === 'Blackjack') {
-                    playerCard.classList.add('player-won');
-                } else if (player.status === 'Lost' || player.status === 'Busted') {
-                    playerCard.classList.add('player-lost');
-                } else if (player.status === 'Push') {
-                    playerCard.classList.add('player-push');
-                }
-            }
-            
-            const isMe = player.id === playerId;
-            const nameText = isMe ? `${player.name} (You)` : player.name;
-            
-            let totalText = `Total: ${player.total}`;
-            if (player.blackjack) {
-                totalText += ' (Blackjack!)';
-            }
-            
-            const cardsHtml = player.cards.map((card, index) => {
-                const isNewCard = index >= previousCount;
-                let cardClass = 'card';
-                if (isNewCard) {
-                    cardClass = 'card dealing';
-                }
-                return `<div class="${cardClass}" style="animation-delay: ${index * 150}ms">${card.display}</div>`;
-            }).join('');
-            
-            playerCard.innerHTML = `
-                <h3>
-                    <span>${nameText}</span>
-                    <span class="player-status ${player.status.toLowerCase()}">${player.status}</span>
-                </h3>
-                <div class="cards-container">
-                    ${cardsHtml}
-                </div>
-                <div class="total">${totalText}</div>
-            `;
-            
-            playersListEl.appendChild(playerCard);
+        // Highlight current player's turn
+        if (player.id === gameState.currentPlayerId && gameState.status === 'RUNNING') {
+            playerCard.classList.add('current-turn');
+            playerCard.style.borderColor = '#ffc107';
+            playerCard.style.boxShadow = '0 8px 30px rgba(255, 193, 7, 0.5)';
         }
+        
+        // Add result classes for finished games
+        if (gameState.status === 'FINISHED') {
+            if (player.status === 'Won' || player.status === 'Blackjack') {
+                playerCard.classList.add('player-won');
+                playerCard.style.borderColor = '#28a745';
+            } else if (player.status === 'Lost' || player.status === 'Busted') {
+                playerCard.classList.add('player-lost');
+                playerCard.style.borderColor = '#dc3545';
+            } else if (player.status === 'Push') {
+                playerCard.classList.add('player-push');
+                playerCard.style.borderColor = '#6c757d';
+            }
+        }
+        
+        const isMe = player.id === playerId;
+        const nameText = isMe ? `${player.name} (You)` : player.name;
+        
+        let totalText = `Total: ${player.total}`;
+        if (player.blackjack) {
+            totalText += ' (Blackjack!)';
+        }
+        
+        const cardsHtml = player.cards.map((card, cardIndex) => {
+            const isNewCard = cardIndex >= previousCount;
+            let cardClass = 'card';
+            if (isNewCard) {
+                cardClass = 'card dealing';
+            }
+            return `<div class="${cardClass}" style="animation-delay: ${cardIndex * 150}ms">${card.display}</div>`;
+        }).join('');
+        
+        playerCard.innerHTML = `
+            <h3>
+                <span>${nameText}</span>
+                <span class="player-status ${player.status.toLowerCase()}">${player.status}</span>
+            </h3>
+            <div class="cards-container">
+                ${cardsHtml}
+            </div>
+            <div class="total">${totalText}</div>
+        `;
+        
+        playersListEl.appendChild(playerCard);
         
         // Update previous count
         previousPlayerCardCounts[player.id] = currentCount;
     });
     
-    // Show results modal if game finished
-    if (gameState.status === 'FINISHED') {
-        showResultsModal(gameState);
-    }
+    // Results modal is now handled in updateDealer with sequential timing
+    // (1s after card, 1s after total, then results)
 }
 
 function showResultsModal(gameState) {

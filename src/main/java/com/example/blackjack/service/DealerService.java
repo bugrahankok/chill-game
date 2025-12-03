@@ -54,7 +54,7 @@ public class DealerService {
                     // Dealer AI decides to STAND (17 or more)
                     gameService.dealerStand(roomId);
                     
-                    // Broadcast final state
+                    // Broadcast final state (cards revealed, totals shown, results will be shown after delays)
                     GameStateMessage stateMessage = gameService.getGameStateMessage(roomId);
                     messagingTemplate.convertAndSend("/topic/game/" + roomId, stateMessage);
                     break;

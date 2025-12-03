@@ -188,41 +188,241 @@ button:disabled {
     flex: 1;
     position: relative;
     z-index: 1;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 20px;
+    overflow: auto;
 }
 
-/* Dealer Section */
-.dealer-section {
-    background: rgba(255, 255, 255, 0.95);
-    padding: 25px;
-    border-radius: 20px;
-    border: 4px solid #ffd700;
+/* Main Layout: Table + Side Panel */
+.game-main-layout {
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    max-width: 1400px;
+}
+
+/* Side Panel (Buttons + Scoreboard) */
+.side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 300px;
+    max-width: 350px;
+    position: sticky;
+    top: 20px;
+}
+
+/* Round Casino Table */
+.casino-table-round {
+    width: 70vmin;
+    height: 70vmin;
+    max-width: 650px;
+    max-height: 650px;
+    min-width: 500px;
+    min-height: 500px;
+    background: 
+        radial-gradient(ellipse at center, #0d4a2e 0%, #0a3d26 50%, #052e1a 100%);
+    border-radius: 50%;
+    border: 10px solid #ffd700;
+    border-style: double;
     box-shadow: 
-        0 8px 25px rgba(0, 0, 0, 0.4),
-        inset 0 0 30px rgba(255, 215, 0, 0.15);
-    text-align: center;
+        0 30px 80px rgba(0, 0, 0, 0.6),
+        inset 0 0 150px rgba(0, 0, 0, 0.3),
+        inset 0 0 50px rgba(255, 215, 0, 0.1);
     position: relative;
-    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
 }
 
-.dealer-section h2 {
+.casino-table-round::before {
+    content: 'CASINO';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-20deg);
+    font-size: 10vw;
+    font-weight: bold;
+    color: rgba(0, 0, 0, 0.1);
+    pointer-events: none;
+    z-index: 0;
+    letter-spacing: 20px;
+    white-space: nowrap;
+}
+
+/* Dealer Position (Top of table) */
+.dealer-position {
+    position: absolute;
+    top: 8%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 45%;
+    text-align: center;
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 15px;
+    border-radius: 12px;
+    border: 3px solid #ffd700;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+.dealer-position h2 {
     color: #0f5132;
-    margin-bottom: 15px;
-    font-size: 1.8em;
+    margin-bottom: 8px;
+    font-size: 1.3em;
     font-weight: 700;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Players Around Table */
+.players-around-table {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+}
+
+.player-position {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 12px;
+    border-radius: 10px;
+    border: 3px solid #1a7a4a;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    min-width: 180px;
+    max-width: 220px;
+    text-align: center;
+}
+
+.player-position h3 {
+    color: #0f5132;
+    margin-bottom: 8px;
+    font-size: 1em;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Position players around the table dynamically */
+.player-position {
+    transition: all 0.5s ease;
+}
+
+/* Responsive positioning for different number of players */
+.players-around-table:has(.player-position:nth-child(1):last-child) .player-position:nth-child(1) {
+    bottom: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.players-around-table:has(.player-position:nth-child(2):last-child) .player-position:nth-child(1),
+.players-around-table:has(.player-position:nth-child(3):last-child) .player-position:nth-child(1),
+.players-around-table:has(.player-position:nth-child(4):last-child) .player-position:nth-child(1),
+.players-around-table:has(.player-position:nth-child(5):last-child) .player-position:nth-child(1) {
+    bottom: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.players-around-table:has(.player-position:nth-child(2):last-child) .player-position:nth-child(2),
+.players-around-table:has(.player-position:nth-child(3):last-child) .player-position:nth-child(2),
+.players-around-table:has(.player-position:nth-child(4):last-child) .player-position:nth-child(2),
+.players-around-table:has(.player-position:nth-child(5):last-child) .player-position:nth-child(2) {
+    bottom: 25%;
+    left: 20%;
+    transform: rotate(-10deg);
+}
+
+.players-around-table:has(.player-position:nth-child(3):last-child) .player-position:nth-child(3),
+.players-around-table:has(.player-position:nth-child(4):last-child) .player-position:nth-child(3),
+.players-around-table:has(.player-position:nth-child(5):last-child) .player-position:nth-child(3) {
+    bottom: 25%;
+    right: 20%;
+    transform: rotate(10deg);
+}
+
+.players-around-table:has(.player-position:nth-child(4):last-child) .player-position:nth-child(4),
+.players-around-table:has(.player-position:nth-child(5):last-child) .player-position:nth-child(4) {
+    bottom: 35%;
+    left: 10%;
+    transform: rotate(-20deg);
+}
+
+.players-around-table:has(.player-position:nth-child(5):last-child) .player-position:nth-child(5) {
+    bottom: 35%;
+    right: 10%;
+    transform: rotate(20deg);
+}
+
+/* Fallback: Simple positioning for all cases */
+.players-around-table .player-position:nth-of-type(1) {
+    bottom: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.players-around-table .player-position:nth-of-type(2) {
+    bottom: 25%;
+    left: 20%;
+    transform: rotate(-10deg);
+}
+
+.players-around-table .player-position:nth-of-type(3) {
+    bottom: 25%;
+    right: 20%;
+    transform: rotate(10deg);
+}
+
+.players-around-table .player-position:nth-of-type(4) {
+    bottom: 35%;
+    left: 10%;
+    transform: rotate(-20deg);
+}
+
+.players-around-table .player-position:nth-of-type(5) {
+    bottom: 35%;
+    right: 10%;
+    transform: rotate(20deg);
+}
+
+/* Legacy dealer section (kept for compatibility) */
+.dealer-section {
+    display: none;
 }
 
 .dealer-action {
     text-align: center;
-    font-size: 1em;
+    font-size: 0.9em;
     font-weight: 600;
-    padding: 12px;
-    margin-bottom: 15px;
-    border-radius: 10px;
-    min-height: 45px;
+    padding: 8px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    min-height: 35px;
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.dealer-position .cards-container {
+    margin: 8px 0;
+    gap: 6px;
+}
+
+.dealer-position .card {
+    width: 55px;
+    height: 77px;
+    font-size: 18px;
+}
+
+.dealer-position .total {
+    font-size: 0.95em;
+    margin-top: 6px;
 }
 
 .dealer-action.hit-action {
@@ -249,32 +449,13 @@ button:disabled {
     border: 2px solid #dc3545;
 }
 
-/* Players Section */
+/* Legacy players section (kept for compatibility) */
 .players-section {
-    background: rgba(255, 255, 255, 0.95);
-    padding: 25px;
-    border-radius: 20px;
-    border: 4px solid #1a7a4a;
-    box-shadow: 
-        0 8px 25px rgba(0, 0, 0, 0.4),
-        inset 0 0 30px rgba(26, 122, 74, 0.15);
-    flex: 1;
-    overflow-y: auto;
-    position: relative;
-    z-index: 1;
-}
-
-.players-section h2 {
-    color: #495057;
-    margin-bottom: 20px;
-    font-size: 1.6em;
-    font-weight: 700;
+    display: none;
 }
 
 .players-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
+    display: none;
 }
 
 /* Cards */
@@ -438,6 +619,23 @@ button:disabled {
     transition: all 0.3s;
 }
 
+/* Player position on round table */
+.player-position .cards-container {
+    margin: 8px 0;
+    gap: 4px;
+}
+
+.player-position .card {
+    width: 45px;
+    height: 63px;
+    font-size: 16px;
+}
+
+.player-position .total {
+    font-size: 0.85em;
+    margin-top: 6px;
+}
+
 .player-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
@@ -521,42 +719,41 @@ button:disabled {
 /* Actions Section */
 .actions-section {
     background: rgba(255, 255, 255, 0.95);
-    padding: 30px;
-    border-radius: 20px;
+    padding: 20px;
+    border-radius: 15px;
     text-align: center;
-    border: 4px solid #1a7a4a;
+    border: 3px solid #1a7a4a;
     box-shadow: 
         0 8px 25px rgba(0, 0, 0, 0.4),
         inset 0 0 30px rgba(26, 122, 74, 0.15);
     position: relative;
-    z-index: 1;
+    z-index: 3;
 }
 
 .game-status {
-    font-size: 1.3em;
+    font-size: 1.1em;
     font-weight: 700;
     color: #495057;
-    margin-bottom: 20px;
+    margin-bottom: 15px;
 }
 
 .action-buttons {
     display: flex;
-    gap: 20px;
+    flex-direction: column;
+    gap: 12px;
     justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-top: 20px;
+    align-items: stretch;
 }
 
 .btn {
-    padding: 16px 32px;
-    font-size: 18px;
+    padding: 14px 24px;
+    font-size: 16px;
     font-weight: 700;
     border: none;
-    border-radius: 12px;
+    border-radius: 10px;
     cursor: pointer;
     transition: all 0.3s;
-    min-width: 140px;
+    width: 100%;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -710,17 +907,19 @@ button:disabled {
 
 /* Scoreboard Styles */
 .scoreboard-section {
-    background: #f8f9fa;
-    padding: 25px;
-    border-radius: 16px;
-    border: 2px solid #dee2e6;
-    margin-top: 20px;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 20px;
+    border-radius: 15px;
+    border: 3px solid #667eea;
+    box-shadow: 
+        0 8px 25px rgba(0, 0, 0, 0.4),
+        inset 0 0 30px rgba(102, 126, 234, 0.15);
 }
 
 .scoreboard-section h2 {
-    color: #495057;
-    margin-bottom: 20px;
-    font-size: 1.6em;
+    color: #667eea;
+    margin-bottom: 15px;
+    font-size: 1.3em;
     font-weight: 700;
     text-align: center;
 }
@@ -729,9 +928,10 @@ button:disabled {
     width: 100%;
     border-collapse: collapse;
     background: white;
-    border-radius: 10px;
+    border-radius: 8px;
     overflow: hidden;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    font-size: 0.9em;
 }
 
 .scoreboard-table thead {
@@ -740,10 +940,10 @@ button:disabled {
 }
 
 .scoreboard-table th {
-    padding: 15px;
+    padding: 12px 8px;
     text-align: left;
     font-weight: 600;
-    font-size: 1em;
+    font-size: 0.9em;
 }
 
 .scoreboard-table th:first-child {
@@ -773,8 +973,8 @@ button:disabled {
 }
 
 .scoreboard-table td {
-    padding: 15px;
-    font-size: 1em;
+    padding: 10px 8px;
+    font-size: 0.85em;
 }
 
 .scoreboard-table .score-wins {
@@ -793,20 +993,41 @@ button:disabled {
 }
 
 /* Responsive Design */
+@media (max-width: 1200px) {
+    .game-main-layout {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .side-panel {
+        width: 100%;
+        max-width: 500px;
+        position: static;
+    }
+}
+
 @media (max-width: 768px) {
     .game-container {
         padding: 15px;
         border-radius: 12px;
     }
     
-    .card {
-        width: 60px;
-        height: 84px;
-        font-size: 20px;
+    .game-main-layout {
+        flex-direction: column;
+        gap: 20px;
     }
     
-    .players-grid {
-        grid-template-columns: 1fr;
+    .casino-table-round {
+        width: 85vmin;
+        height: 85vmin;
+        min-width: 400px;
+        min-height: 400px;
+    }
+    
+    .card {
+        width: 50px;
+        height: 70px;
+        font-size: 16px;
     }
     
     .room-info {
@@ -815,12 +1036,9 @@ button:disabled {
         font-size: 0.95em;
     }
     
-    .action-buttons {
-        flex-direction: column;
-    }
-    
-    .btn {
+    .side-panel {
         width: 100%;
+        max-width: 100%;
     }
 }
 
