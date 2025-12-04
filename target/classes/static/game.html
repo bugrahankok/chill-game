@@ -14,7 +14,9 @@
             <div class="room-info">
                 <span>Room: <strong id="roomIdDisplay"></strong></span>
                 <span>Player: <strong id="playerNameDisplay"></strong></span>
+                <span id="balanceDisplay" style="display: none;">Balance: <strong id="balanceAmount">$0.00</strong></span>
             </div>
+            <button id="addBalanceBtn" class="btn-add-balance" style="display: none;">+ Add $1000</button>
         </header>
 
         <div class="game-area">
@@ -35,9 +37,21 @@
 
                 <!-- Side Panel (Buttons + Scoreboard) -->
                 <div class="side-panel">
+                    <!-- Bet Section -->
+                    <div class="bet-section" id="betSection" style="display: none;">
+                        <h3>Place Your Bet</h3>
+                        <p style="font-size: 0.9em; color: #666; margin-bottom: 10px;">Min: $10 | Max: $5000</p>
+                        <input type="number" id="betAmount" placeholder="Bet amount" min="10" max="5000" step="10" value="100">
+                        <button id="placeBetBtn" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Place Bet</button>
+                        <div id="betMessage" style="margin-top: 10px; font-size: 0.9em; text-align: center;"></div>
+                    </div>
+                    
                     <!-- Action Panel -->
                     <div class="actions-section">
                         <div class="game-status" id="gameStatus"></div>
+                        <div id="currentBetDisplay" style="text-align: center; margin-bottom: 10px; font-weight: 600; color: #667eea; display: none;">
+                            Your Bet: <span id="currentBetAmount">$0</span>
+                        </div>
                         <div class="action-buttons" id="actionButtons">
                             <button id="startBtn" class="btn btn-primary" style="display: none;">START GAME</button>
                             <button id="hitBtn" class="btn btn-success" style="display: none;">HIT</button>

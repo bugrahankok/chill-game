@@ -1,5 +1,6 @@
 package com.example.blackjack.model;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -7,6 +8,7 @@ import java.util.UUID;
 public class Player {
     private String id;
     private String name;
+    private String userId; // Link to User account
     private List<Card> hand;
     private boolean standing;
     private boolean busted;
@@ -14,10 +16,17 @@ public class Player {
     private int wins; // Number of wins
     private int losses; // Number of losses
     private int pushes; // Number of pushes (ties)
+    private BigDecimal currentBet; // Current bet for this round
+    private BigDecimal winnings; // Winnings for this round (can be negative)
 
     public Player(String name) {
+        this(name, null);
+    }
+    
+    public Player(String name, String userId) {
         this.id = UUID.randomUUID().toString();
         this.name = name;
+        this.userId = userId;
         this.hand = new ArrayList<>();
         this.standing = false;
         this.busted = false;
@@ -25,6 +34,8 @@ public class Player {
         this.wins = 0;
         this.losses = 0;
         this.pushes = 0;
+        this.currentBet = BigDecimal.ZERO;
+        this.winnings = BigDecimal.ZERO;
     }
 
     public void addCard(Card card) {
@@ -67,6 +78,32 @@ public class Player {
         this.standing = false;
         this.busted = false;
         this.winner = null;
+        this.currentBet = BigDecimal.ZERO;
+        this.winnings = BigDecimal.ZERO;
+    }
+    
+    public void setBet(BigDecimal bet) {
+        this.currentBet = bet;
+    }
+    
+    public BigDecimal getCurrentBet() {
+        return currentBet;
+    }
+    
+    public BigDecimal getWinnings() {
+        return winnings;
+    }
+    
+    public void setWinnings(BigDecimal winnings) {
+        this.winnings = winnings;
+    }
+    
+    public String getUserId() {
+        return userId;
+    }
+    
+    public void setUserId(String userId) {
+        this.userId = userId;
     }
     
     public void updateScore() {

@@ -20,11 +20,13 @@ public class RoomRestController {
     @PostMapping("/create")
     public ResponseEntity<Map<String, String>> createRoom(@RequestBody Map<String, String> request) {
         String playerName = request.get("playerName");
+        String userId = request.get("userId"); // Optional: can be null for guest players
+        
         if (playerName == null || playerName.trim().isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
 
-        GameState gameState = gameService.createRoom(playerName);
+        GameState gameState = gameService.createRoom(playerName, userId);
         Map<String, String> response = new HashMap<>();
         response.put("roomId", gameState.getRoomId());
         response.put("playerId", gameState.getHostPlayerId());
@@ -35,6 +37,7 @@ public class RoomRestController {
     public ResponseEntity<Map<String, String>> joinRoom(@RequestBody Map<String, String> request) {
         String roomId = request.get("roomId");
         String playerName = request.get("playerName");
+        String userId = request.get("userId"); // Optional: can be null for guest players
         
         if (roomId == null || roomId.trim().isEmpty() || 
             playerName == null || playerName.trim().isEmpty()) {
@@ -42,7 +45,7 @@ public class RoomRestController {
         }
 
         try {
-            GameState gameState = gameService.joinRoom(roomId, playerName);
+            GameState gameState = gameService.joinRoom(roomId, playerName, userId);
             Map<String, String> response = new HashMap<>();
             response.put("roomId", gameState.getRoomId());
             
@@ -57,6 +60,28 @@ public class RoomRestController {
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().build();
+        }
+    }
+    
+    @PostMapping("/bet")
+    public ResponseEntity<Map<String, Object>> placeBet(@RequestBody Map<String, Object> request) {
+        String roomId = (String) request.get("roomId");
+        String playerId = (String) request.get("playerId");
+        java.math.BigDecimal betAmount = new java.math.BigDecimal(request.get("betAmount").toString());
+        
+        if (roomId == null || playerId == null || betAmount == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        
+        try {
+            gameService.placeBet(roomId, playerId, betAmount);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            Map<String, Object> response = new HashMap<>();
+            response.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(response);
         }
     }
 }

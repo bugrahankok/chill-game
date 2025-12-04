@@ -2,6 +2,7 @@ package com.example.blackjack.dto;
 
 import com.example.blackjack.model.GameStatus;
 import com.example.blackjack.model.Player;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -17,6 +18,8 @@ public class PlayerDTO {
     private int wins;
     private int losses;
     private int pushes;
+    private BigDecimal currentBet;
+    private BigDecimal winnings;
 
     public PlayerDTO() {
     }
@@ -62,6 +65,10 @@ public class PlayerDTO {
         this.wins = player.getWins();
         this.losses = player.getLosses();
         this.pushes = player.getPushes();
+        
+        // Add bet and winnings
+        this.currentBet = player.getCurrentBet();
+        this.winnings = player.getWinnings();
     }
 
     public String getId() {
@@ -150,6 +157,22 @@ public class PlayerDTO {
     
     public void setPushes(int pushes) {
         this.pushes = pushes;
+    }
+    
+    public BigDecimal getCurrentBet() {
+        return currentBet;
+    }
+    
+    public void setCurrentBet(BigDecimal currentBet) {
+        this.currentBet = currentBet;
+    }
+    
+    public BigDecimal getWinnings() {
+        return winnings;
+    }
+    
+    public void setWinnings(BigDecimal winnings) {
+        this.winnings = winnings;
     }
 }
 

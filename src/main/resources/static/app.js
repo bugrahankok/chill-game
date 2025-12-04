@@ -2,6 +2,8 @@ let stompClient = null;
 let roomId = null;
 let playerId = null;
 let playerName = null;
+let userId = null; // User ID from login
+let currentBalance = 0;
 
 // Parse URL parameters
 function getUrlParams() {
@@ -22,10 +24,26 @@ function getUrlParams() {
 function init() {
     if (!getUrlParams()) return;
     
+    // Get userId from localStorage
+    userId = localStorage.getItem('userId');
+    const storedBalance = localStorage.getItem('balance');
+    if (storedBalance) {
+        currentBalance = parseFloat(storedBalance);
+    }
+    
     document.getElementById('roomIdDisplay').textContent = roomId;
     document.getElementById('playerNameDisplay').textContent = playerName;
     
+    // Show balance if user is logged in
+    if (userId) {
+        updateBalanceDisplay();
+        document.getElementById('balanceDisplay').style.display = 'inline';
+        document.getElementById('addBalanceBtn').style.display = 'inline-block';
+    }
+    
     initResultsModal();
+    initBetSection();
+    initAddBalanceButton();
     connect();
 }
 
@@ -95,6 +113,14 @@ function updateGameState(gameState) {
     
     // Update action buttons
     updateActionButtons(gameState);
+    
+    // Update bet display
+    updateBetDisplay(gameState);
+    
+    // Update balance if user is logged in
+    if (userId) {
+        updateBalanceFromServer();
+    }
 }
 
 // Store previous card counts to detect new cards
@@ -521,4 +547,172 @@ document.addEventListener('DOMContentLoaded', function() {
         sendAction('NEW_ROUND');
     });
 });
+
+// Bet and Balance Functions
+function initBetSection() {
+    const placeBetBtn = document.getElementById('placeBetBtn');
+    if (placeBetBtn) {
+        placeBetBtn.addEventListener('click', function() {
+            placeBet();
+        });
+    }
+}
+
+function initAddBalanceButton() {
+    const addBalanceBtn = document.getElementById('addBalanceBtn');
+    if (addBalanceBtn) {
+        addBalanceBtn.addEventListener('click', function() {
+            addBalance(1000);
+        });
+    }
+}
+
+async function placeBet() {
+    if (!userId) {
+        showBetMessage('Please login to place bets', 'error');
+        return;
+    }
+    
+    const betAmountInput = document.getElementById('betAmount');
+    const betAmount = parseFloat(betAmountInput.value);
+    
+    if (!betAmount || betAmount < 10 || betAmount > 5000) {
+        showBetMessage('Bet must be between $10 and $5000', 'error');
+        return;
+    }
+    
+    if (betAmount > currentBalance) {
+        showBetMessage('Insufficient balance', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/room/bet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                roomId: roomId,
+                playerId: playerId,
+                betAmount: betAmount
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            showBetMessage('Bet placed successfully!', 'success');
+            currentBalance -= betAmount;
+            updateBalanceDisplay();
+            localStorage.setItem('balance', currentBalance);
+            // Request updated game state
+            sendAction('JOIN');
+        } else {
+            showBetMessage(data.error || 'Failed to place bet', 'error');
+        }
+    } catch (error) {
+        showBetMessage('Error: ' + error.message, 'error');
+    }
+}
+
+async function addBalance(amount) {
+    if (!userId) {
+        alert('Please login to add balance');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/auth/add-balance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                userId: userId,
+                amount: amount
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            currentBalance = parseFloat(data.balance);
+            updateBalanceDisplay();
+            localStorage.setItem('balance', currentBalance);
+        } else {
+            alert('Failed to add balance: ' + (data.error || 'Unknown error'));
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+async function updateBalanceFromServer() {
+    if (!userId) return;
+    
+    try {
+        const response = await fetch(`/api/auth/user/${userId}`);
+        if (response.ok) {
+            const data = await response.json();
+            currentBalance = parseFloat(data.balance);
+            updateBalanceDisplay();
+            localStorage.setItem('balance', currentBalance);
+        }
+    } catch (error) {
+        console.error('Failed to update balance:', error);
+    }
+}
+
+function updateBalanceDisplay() {
+    const balanceEl = document.getElementById('balanceAmount');
+    if (balanceEl) {
+        balanceEl.textContent = '$' + currentBalance.toFixed(2);
+    }
+}
+
+function updateBetDisplay(gameState) {
+    const betSection = document.getElementById('betSection');
+    const currentBetDisplay = document.getElementById('currentBetDisplay');
+    const currentBetAmount = document.getElementById('currentBetAmount');
+    
+    // Find current player
+    const currentPlayer = gameState.players.find(p => p.id === playerId);
+    
+    if (!userId) {
+        // Hide bet section if not logged in
+        if (betSection) betSection.style.display = 'none';
+        if (currentBetDisplay) currentBetDisplay.style.display = 'none';
+        return;
+    }
+    
+    // Show bet section when game is waiting
+    if (gameState.status === 'WAITING') {
+        if (betSection) betSection.style.display = 'block';
+        if (currentBetDisplay) currentBetDisplay.style.display = 'none';
+    } else {
+        if (betSection) betSection.style.display = 'none';
+        
+        // Show current bet if player has placed a bet
+        if (currentPlayer && currentPlayer.currentBet && currentPlayer.currentBet > 0) {
+            if (currentBetDisplay) {
+                currentBetDisplay.style.display = 'block';
+                if (currentBetAmount) {
+                    currentBetAmount.textContent = '$' + parseFloat(currentPlayer.currentBet).toFixed(2);
+                }
+            }
+        } else {
+            if (currentBetDisplay) currentBetDisplay.style.display = 'none';
+        }
+    }
+}
+
+function showBetMessage(text, type) {
+    const messageEl = document.getElementById('betMessage');
+    if (messageEl) {
+        messageEl.textContent = text;
+        messageEl.style.color = type === 'success' ? '#28a745' : '#dc3545';
+        messageEl.style.fontWeight = '600';
+        
+        setTimeout(() => {
+            messageEl.textContent = '';
+        }, 3000);
+    }
+}
 

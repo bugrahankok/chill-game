@@ -716,6 +716,41 @@ button:disabled {
     font-weight: 700;
 }
 
+/* Bet Section */
+.bet-section {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    border: 3px solid #ffc107;
+    box-shadow: 
+        0 8px 25px rgba(0, 0, 0, 0.4),
+        inset 0 0 30px rgba(255, 193, 7, 0.15);
+    margin-bottom: 20px;
+}
+
+.bet-section h3 {
+    margin-top: 0;
+    color: #ffc107;
+    font-size: 1.2em;
+}
+
+.bet-section input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #dee2e6;
+    border-radius: 8px;
+    font-size: 16px;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.bet-section input:focus {
+    outline: none;
+    border-color: #ffc107;
+    box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.25);
+}
+
 /* Actions Section */
 .actions-section {
     background: rgba(255, 255, 255, 0.95);

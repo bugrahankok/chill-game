@@ -10,6 +10,13 @@
     <div class="container">
         <h1>🃏 Multiplayer Blackjack</h1>
         
+        <div style="text-align: center; margin-bottom: 20px;">
+            <a href="/login.html" style="color: #667eea; text-decoration: none; font-weight: 600;">Login / Register</a>
+            <span id="userInfo" style="display: none; margin-left: 20px;">
+                <span id="usernameDisplay"></span> | Balance: $<span id="balanceDisplay">0.00</span>
+            </span>
+        </div>
+        
         <div class="form-section">
             <h2>Create Room</h2>
             <form id="createForm">
@@ -31,6 +38,19 @@
     </div>
 
     <script>
+        // Check if user is logged in
+        const userId = localStorage.getItem('userId');
+        const username = localStorage.getItem('username');
+        const balance = localStorage.getItem('balance');
+        
+        if (userId && username) {
+            document.getElementById('userInfo').style.display = 'inline';
+            document.getElementById('usernameDisplay').textContent = username;
+            if (balance) {
+                document.getElementById('balanceDisplay').textContent = parseFloat(balance).toFixed(2);
+            }
+        }
+        
         document.getElementById('createForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const nickname = document.getElementById('createNickname').value.trim();
@@ -45,7 +65,10 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ playerName: nickname })
+                    body: JSON.stringify({ 
+                        playerName: nickname,
+                        userId: userId || null
+                    })
                 });
 
                 if (response.ok) {
@@ -75,7 +98,11 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ roomId: roomId, playerName: nickname })
+                    body: JSON.stringify({ 
+                        roomId: roomId, 
+                        playerName: nickname,
+                        userId: userId || null
+                    })
                 });
 
                 if (response.ok) {

@@ -2,8 +2,11 @@ package com.example.blackjack.service;
 
 import com.example.blackjack.dto.GameStateMessage;
 import com.example.blackjack.model.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -13,17 +16,23 @@ import java.util.concurrent.ConcurrentHashMap;
 public class GameService {
     private final Map<String, GameState> rooms = new ConcurrentHashMap<>();
     private final Random random = new Random();
+    
+    @Autowired
+    private UserService userService;
+    
+    private static final BigDecimal MIN_BET = new BigDecimal("10");
+    private static final BigDecimal MAX_BET = new BigDecimal("5000");
 
-    public GameState createRoom(String playerName) {
+    public GameState createRoom(String playerName, String userId) {
         String roomId = generateRoomId();
-        Player host = new Player(playerName);
+        Player host = new Player(playerName, userId);
         GameState gameState = new GameState(roomId, host.getId());
         gameState.addPlayer(host);
         rooms.put(roomId, gameState);
         return gameState;
     }
 
-    public GameState joinRoom(String roomId, String playerName) {
+    public GameState joinRoom(String roomId, String playerName, String userId) {
         GameState gameState = rooms.get(roomId);
         if (gameState == null) {
             throw new IllegalArgumentException("Room not found: " + roomId);
@@ -31,9 +40,40 @@ public class GameService {
         if (gameState.getStatus() != GameStatus.WAITING) {
             throw new IllegalStateException("Cannot join room in status: " + gameState.getStatus());
         }
-        Player player = new Player(playerName);
+        Player player = new Player(playerName, userId);
         gameState.addPlayer(player);
         return gameState;
+    }
+    
+    public void placeBet(String roomId, String playerId, BigDecimal betAmount) {
+        GameState gameState = rooms.get(roomId);
+        if (gameState == null) {
+            throw new IllegalArgumentException("Room not found: " + roomId);
+        }
+        if (gameState.getStatus() != GameStatus.WAITING) {
+            throw new IllegalStateException("Can only place bet when game is waiting");
+        }
+        
+        Player player = gameState.getPlayers().get(playerId);
+        if (player == null) {
+            throw new IllegalArgumentException("Player not found");
+        }
+        
+        if (betAmount.compareTo(MIN_BET) < 0 || betAmount.compareTo(MAX_BET) > 0) {
+            throw new IllegalArgumentException("Bet must be between " + MIN_BET + " and " + MAX_BET);
+        }
+        
+        // Check if user has enough balance
+        if (player.getUserId() != null) {
+            com.example.blackjack.model.User user = userService.getUserById(player.getUserId());
+            if (user == null || !user.hasEnoughBalance(betAmount)) {
+                throw new IllegalStateException("Insufficient balance");
+            }
+            // Deduct bet from balance
+            user.subtractBalance(betAmount);
+        }
+        
+        player.setBet(betAmount);
     }
 
     public GameState startGame(String roomId, String playerId) {
@@ -343,6 +383,25 @@ public class GameService {
             }
         }
 
+        // Calculate winnings and update balances
+        for (Player player : gameState.getOrderedPlayers()) {
+            BigDecimal bet = player.getCurrentBet();
+            if (bet == null || bet.compareTo(BigDecimal.ZERO) == 0) {
+                // No bet placed, skip winnings calculation
+            } else {
+                BigDecimal winnings = calculateWinnings(player, bet);
+                player.setWinnings(winnings);
+                
+                // Update user balance if player has userId
+                if (player.getUserId() != null) {
+                    com.example.blackjack.model.User user = userService.getUserById(player.getUserId());
+                    if (user != null) {
+                        user.addBalance(winnings);
+                    }
+                }
+            }
+        }
+
         // Update player scores
         for (Player player : gameState.getOrderedPlayers()) {
             player.updateScore();
@@ -350,6 +409,27 @@ public class GameService {
         
         gameState.setStatus(GameStatus.FINISHED);
         gameState.setCurrentPlayerId(null);
+    }
+    
+    private BigDecimal calculateWinnings(Player player, BigDecimal bet) {
+        Boolean winner = player.getWinner();
+        boolean isBlackjack = player.hasBlackjack();
+        
+        if (winner == null) {
+            // Push: return bet (no profit, no loss)
+            return bet;
+        } else if (winner) {
+            if (isBlackjack) {
+                // Blackjack win: 3:2 odds (2.5x bet)
+                return bet.multiply(new BigDecimal("2.5")).setScale(2, RoundingMode.HALF_UP);
+            } else {
+                // Normal win: 1:1 odds (2x bet)
+                return bet.multiply(new BigDecimal("2")).setScale(2, RoundingMode.HALF_UP);
+            }
+        } else {
+            // Loss: return 0 (bet is lost)
+            return BigDecimal.ZERO;
+        }
     }
     
     public GameState startNewRound(String roomId, String playerId) {
@@ -366,11 +446,12 @@ public class GameService {
         
         // Reset all players (but keep scores)
         for (Player player : gameState.getPlayers().values()) {
-            player.reset();
+            player.reset(); // This resets bet and winnings too
         }
         
         // Clear dealer hand
         gameState.clearDealerHand();
+        gameState.setDealerHidden(true);
         
         // Reset game status
         gameState.setStatus(GameStatus.WAITING);
